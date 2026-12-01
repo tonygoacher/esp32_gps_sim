@@ -35,7 +35,7 @@ Connect simulator GPIO4 TX to the CombatLR GPS UART RX, and connect GND to GND.
 Do not connect two TX pins together. Both boards must use compatible 3.3V UART
 logic.
 
-NMEA output uses its own UART, configured as UART1 in include/Config.h, at
+NMEA output uses the ESP32 Arduino Serial1 hardware UART (UART1), with its TX/RX pins and baud rate configured in include/Config.h, at
 **9600 baud, 8 data bits, no parity, 1 stop bit (9600 8N1)**. USB serial
 diagnostics continue separately on Serial at 115200 baud.
 

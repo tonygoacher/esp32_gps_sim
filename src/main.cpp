@@ -35,6 +35,9 @@ void setup()
     Serial.printf("Maximum speed: %.1f m/s\n", MAX_SPEED_MPS);
     Serial.printf("Maximum turn rate: %.1f deg/s\n", MAX_TURN_RATE_DPS);
 
+    // The onboard LED is off until the Wi-Fi station is connected.
+    networkTime.beginStatusLed();
+
     if (!boundary.isValid())
     {
         Serial.println("ERROR: map calibration transform is invalid.");
@@ -67,11 +70,14 @@ void setup()
                   SIM_TX_PIN, static_cast<unsigned long>(GPS_BAUD));
     Serial.println("USB diagnostics: Serial at 115200 baud.");
     Serial.println("X axis = steering; Y axis = signed speed.");
+    Serial.println("Onboard LED: on when Wi-Fi is connected.");
     Serial.println("NMEA transmission started with NTP-synchronised UTC.");
 }
 
 void loop()
 {
+    networkTime.updateStatusLed();
+
     const uint32_t now = millis();
 
     if (now - lastMovementUpdate >= JOYSTICK_SAMPLE_MS)

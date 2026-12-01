@@ -1,6 +1,9 @@
 #include <Arduino.h>
 #include <math.h>
 #include <stdio.h>
+#include <sys/time.h>
+#include <time.h>
+
 #include "Config.h"
 #include "NmeaGenerator.h"
 
@@ -9,59 +12,6 @@ HardwareSerial& GpsNmeaSerial = Serial1;
 
 namespace
 {
-struct UtcDateTime
-{
-    int year, month, day, hour, minute, second;
-};
-
-bool leapYear(int year)
-{
-    return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
-}
-
-int daysInMonth(int year, int month)
-{
-    static const int days[] = { 31,28,31,30,31,30,31,31,30,31,30,31 };
-    return month == 2 && leapYear(year) ? 29 : days[month - 1];
-}
-
-UtcDateTime currentUtc()
-{
-    static uint32_t lastSecond = 0;
-    static UtcDateTime now = {
-        NMEA_START_YEAR, NMEA_START_MONTH, NMEA_START_DAY,
-        NMEA_START_HOUR, NMEA_START_MINUTE, NMEA_START_SECOND
-    };
-
-    const uint32_t elapsed = millis() / 1000;
-    while (lastSecond < elapsed)
-    {
-        ++lastSecond;
-        if (++now.second >= 60)
-        {
-            now.second = 0;
-            if (++now.minute >= 60)
-            {
-                now.minute = 0;
-                if (++now.hour >= 24)
-                {
-                    now.hour = 0;
-                    if (++now.day > daysInMonth(now.year, now.month))
-                    {
-                        now.day = 1;
-                        if (++now.month > 12)
-                        {
-                            now.month = 1;
-                            ++now.year;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    return now;
-}
-
 void sendSentence(const char* body)
 {
     uint8_t checksum = 0;
@@ -97,7 +47,19 @@ void NmeaGenerator::begin()
 
 void NmeaGenerator::send(const GpsPoint& position, float speedMps, float headingDeg)
 {
-    const UtcDateTime utc = currentUtc();
+    // Read the system clock set by SNTP. Use gmtime_r so output is UTC
+    // regardless of the ESP32's local timezone configuration.
+    timeval now {};
+    if (gettimeofday(&now, nullptr) != 0 ||
+        now.tv_sec < MIN_VALID_NTP_EPOCH)
+    {
+        // Fail closed: never emit invalid or unsynchronised NMEA timestamps.
+        return;
+    }
+
+    struct tm utc {};
+    if (gmtime_r(&now.tv_sec, &utc) == nullptr)
+        return;
 
     char lat[24], lon[24];
     formatCoordinate(position.latitude, true, lat, sizeof(lat));
@@ -105,10 +67,13 @@ void NmeaGenerator::send(const GpsPoint& position, float speedMps, float heading
 
     char timeField[20];
     char dateField[12];
-    snprintf(timeField, sizeof(timeField), "%02d%02d%02d.00",
-             utc.hour, utc.minute, utc.second);
+    const long milliseconds = static_cast<long>(now.tv_usec / 1000);
+
+    // NMEA time is hhmmss.sss and date is ddmmyy, both in UTC.
+    snprintf(timeField, sizeof(timeField), "%02d%02d%02d.%03ld",
+             utc.tm_hour, utc.tm_min, utc.tm_sec, milliseconds);
     snprintf(dateField, sizeof(dateField), "%02d%02d%02d",
-             utc.day, utc.month, utc.year % 100);
+             utc.tm_mday, utc.tm_mon + 1, (utc.tm_year + 1900) % 100);
 
     // NMEA speed over ground is non-negative. For reverse travel, report
     // the reciprocal course (vehicle heading + 180 degrees).

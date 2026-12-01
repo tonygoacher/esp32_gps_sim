@@ -1,13 +1,17 @@
 #include <Arduino.h>
 #include <math.h>
+#include <time.h>
+
 #include "Config.h"
 #include "Joystick.h"
 #include "MapBoundary.h"
 #include "NmeaGenerator.h"
+#include "WifiTimeSync.h"
 
 Joystick joystick;
 MapBoundary boundary(ActiveMap);
 NmeaGenerator nmea;
+WifiTimeSync networkTime;
 
 LocalPoint position;
 JoystickState controls{};
@@ -41,9 +45,19 @@ void setup()
 
     position = boundary.startPosition();
     joystick.begin();
+
+    // Require a working Wi-Fi connection and valid NTP time before opening
+    // the NMEA UART. No NMEA data is transmitted while this loop is running.
+    while (!networkTime.connectAndSync())
+    {
+        Serial.printf("Network/time setup failed. Retrying in %lu seconds.\n",
+                      static_cast<unsigned long>(NETWORK_RETRY_DELAY_MS / 1000));
+        delay(NETWORK_RETRY_DELAY_MS);
+    }
+
     nmea.begin();
 
-    // Do not integrate startup/calibration time as joystick movement.
+    // Do not integrate startup/network-calibration time as joystick movement.
     lastMovementUpdate = millis();
     lastNmeaUpdate = millis();
     lastDebugUpdate = millis();
@@ -53,6 +67,7 @@ void setup()
                   SIM_TX_PIN, static_cast<unsigned long>(GPS_BAUD));
     Serial.println("USB diagnostics: Serial at 115200 baud.");
     Serial.println("X axis = steering; Y axis = signed speed.");
+    Serial.println("NMEA transmission started with NTP-synchronised UTC.");
 }
 
 void loop()
@@ -97,9 +112,17 @@ void loop()
     {
         lastDebugUpdate = now;
         const GpsPoint gps = boundary.toGps(position);
-        Serial.printf("Heading: %6.1f deg  Speed: %6.2f m/s  "
+        time_t unixTime = 0;
+        time(&unixTime);
+        struct tm utc {};
+        gmtime_r(&unixTime, &utc);
+
+        Serial.printf("UTC: %04d-%02d-%02d %02d:%02d:%02d  "
+                      "Heading: %6.1f deg  Speed: %6.2f m/s  "
                       "Steer: %+5.2f  Throttle: %+5.2f  "
                       "Lat: %.7f  Lon: %.7f\n",
+                      utc.tm_year + 1900, utc.tm_mon + 1, utc.tm_mday,
+                      utc.tm_hour, utc.tm_min, utc.tm_sec,
                       headingDeg, velocityMps,
                       controls.steering, controls.throttle,
                       gps.latitude, gps.longitude);

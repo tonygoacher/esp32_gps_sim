@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include <time.h>
 
 // Joystick ADC pins. Check these against the pin labels on your ESP32-C3 SuperMini.
 constexpr int JOYSTICK_X_PIN = 0;
@@ -26,13 +27,17 @@ constexpr bool INVERT_Y_AXIS = true;
 // Keep the joystick centred during startup calibration.
 constexpr uint8_t CALIBRATION_SAMPLES = 64;
 
-// Simulated UTC clock start; advances from millis().
-constexpr int NMEA_START_YEAR = 2026;
-constexpr int NMEA_START_MONTH = 12;
-constexpr int NMEA_START_DAY = 1;
-constexpr int NMEA_START_HOUR = 12;
-constexpr int NMEA_START_MINUTE = 0;
-constexpr int NMEA_START_SECOND = 0;
+// Wi-Fi and NTP startup requirements.
+// NMEA transmission will not start until Wi-Fi is connected and UTC time is valid.
+constexpr const char* NTP_SERVER_1 = "uk.pool.ntp.org";
+constexpr const char* NTP_SERVER_2 = "time.google.com";
+constexpr const char* NTP_SERVER_3 = "pool.ntp.org";
+constexpr uint32_t WIFI_CONNECT_TIMEOUT_MS = 30000;
+constexpr uint32_t NTP_SYNC_TIMEOUT_MS = 30000;
+constexpr uint32_t NETWORK_RETRY_DELAY_MS = 5000;
+
+// Treat timestamps earlier than 2025-01-01 UTC as unsynchronised.
+constexpr time_t MIN_VALID_NTP_EPOCH = 1735689600;
 
 // GGA fields for a simulated, continuously valid fix.
 constexpr int SIMULATED_SATELLITES = 8;

@@ -1,27 +1,56 @@
 # CombatLR ESP32 GPS Simulator
 
-A standalone ESP32-C3 / PlatformIO project that turns an analogue joystick into
-a simulated GPS receiver for CombatLR. It outputs standard NMEA sentences over
-a dedicated hardware UART; USB serial is reserved for diagnostics.
+A standalone ESP32-C3 SuperMini / PlatformIO project that turns an analogue
+joystick into a simulated GPS receiver for CombatLR. It outputs standard NMEA
+sentences over a dedicated hardware UART; USB serial is reserved for diagnostics.
 
 ## Features
 
-- Analogue joystick heading (compass bearing) and speed.
-- Radial centre dead zone.
-- Speed proportional to joystick displacement, up to **10 m/s (36 km/h)**.
+- Analogue joystick steering and throttle.
+- Left/right changes heading; forward/back controls signed speed.
+- Maximum forward/reverse speed of **10 m/s (36 km/h)**.
 - Position starts at the centre of the exported map image.
 - Movement is constrained to the four edges of the exported map image, using
   the same four-point affine calibration and source-crop transformation as
   CombatLR.
 - GPRMC and GPGGA sentences with NMEA checksums at 5 Hz.
 - Dedicated NMEA hardware UART (UART1); USB diagnostics remain on Serial.
+- Wi-Fi station connection and NTP synchronisation before NMEA transmission.
+- UTC timestamps sourced from the ESP32 system clock, including milliseconds.
 - Compile-time map selection using SELECTED_MAP.
+
+## Wi-Fi credentials
+
+Wi-Fi credentials are deliberately kept out of the repository.
+
+1. Copy `include/Secrets.example.h` to `include/Secrets.h`.
+2. Edit `WIFI_SSID` and `WIFI_PASSWORD` in `include/Secrets.h`.
+3. Build and upload as normal.
+
+`include/Secrets.h` is listed in `.gitignore`, so your credentials should not
+be committed. Do not remove that ignore rule.
+
+At startup, the simulator:
+
+1. Connects to the configured Wi-Fi network in station mode.
+2. Starts SNTP using `uk.pool.ntp.org`, `time.google.com` and `pool.ntp.org`.
+3. Waits until the system clock contains a plausible synchronised time.
+4. Only then starts UART1 and begins transmitting NMEA.
+
+If Wi-Fi or NTP is unavailable, startup retries and **does not transmit NMEA**
+until both steps succeed. After the initial sync, the ESP32 system clock
+continues to run without a live Wi-Fi connection; SNTP will keep correcting it
+when the network is available.
+
+NMEA timestamps are always UTC. The simulator does not apply UK local time or
+daylight-saving offsets. RMC carries UTC date and time; GGA carries UTC time.
+Time is read from the system clock for each transmission, with millisecond
+resolution in the NMEA time field.
 
 ## Hardware and wiring
 
-The target hardware is the ESP32-C3 SuperMini. PlatformIO uses the supported
-`esp32-c3-devkitm-1` board definition for this module. The SuperMini exposes
-GPIO0 and GPIO1 as ADC inputs, and GPIO4 is used for NMEA UART TX.
+The target hardware is the ESP32-C3 SuperMini. PlatformIO uses the
+`esp32-c3-devkitm-1` board definition for this module.
 
 | Signal | ESP32-C3 GPIO |
 |---|---:|
@@ -29,36 +58,35 @@ GPIO0 and GPIO1 as ADC inputs, and GPIO4 is used for NMEA UART TX.
 | Joystick Y | GPIO1 |
 | Joystick VCC | 3V3 |
 | Joystick GND | GND |
-| NMEA UART1 TX | GPIO4 |
+| NMEA UART1 TX | GPIO21 |
 
 The NMEA UART is transmit-only; no RX wire is required. The firmware passes
 `-1` as the UART RX pin.
 
-Connect simulator GPIO4 TX to the CombatLR GPS UART RX, and connect GND to GND.
+Connect simulator GPIO21 TX to the CombatLR GPS UART RX, and connect GND to GND.
 Do not connect two TX pins together. Both boards must use compatible 3.3V UART
 logic.
 
-NMEA output uses the ESP32 Arduino Serial1 hardware UART (UART1), with its TX
-pin and baud rate configured in include/Config.h, at **9600 baud, 8 data bits,
-no parity, 1 stop bit (9600 8N1)**. It transmits on GPIO4. USB CDC-on-boot is
-enabled in platformio.ini so USB serial diagnostics continue separately on
-Serial at 115200 baud.
+NMEA output uses the ESP32 Arduino Serial1 hardware UART (UART1), at
+**38400 baud, 8 data bits, no parity, 1 stop bit (38400 8N1)**. USB CDC-on-boot
+is enabled in `platformio.ini` so USB serial diagnostics continue separately
+on Serial at 115200 baud.
 
 The joystick must be centred while the simulator starts: startup calibration
-samples the centre position.
+samples the centre position. The joystick X/Y inversion settings can be
+changed in `include/Config.h`.
 
 ## Build and upload
 
 1. Open this folder in VS Code with the PlatformIO extension installed.
-2. Connect the ESP32-C3 over USB.
-3. Select PlatformIO: Build.
-4. Select PlatformIO: Upload.
-5. Open the USB serial monitor at 115200 baud for diagnostics.
+2. Copy and edit `include/Secrets.example.h` as described above.
+3. Connect the ESP32-C3 over USB.
+4. Select PlatformIO: Build.
+5. Select PlatformIO: Upload.
+6. Open the USB serial monitor at 115200 baud for diagnostics.
 
-The PlatformIO environment is `esp32-c3-devkitm-1`, using the supported board
-definition for the ESP32-C3 SuperMini. `ARDUINO_USB_MODE` and
-`ARDUINO_USB_CDC_ON_BOOT` are enabled so the USB connector provides the
-`Serial` diagnostics interface.
+The PlatformIO environment is `esp32-c3-devkitm-1`. USB mode and USB CDC-on-boot
+are enabled so the USB connector provides the `Serial` diagnostics interface.
 
 ## Creating map headers
 
@@ -133,15 +161,14 @@ When reversing, the position moves opposite to the vehicle heading. The NMEA
 RMC sentence reports positive speed over ground and the reciprocal course,
 rather than a negative speed.
 
-
 ## NMEA output
 
 The simulator emits:
 
-- GPRMC: valid status, position, speed in knots, course in degrees and UTC
-  date/time.
-- GPGGA: position, simulated fix quality 1, satellite count, HDOP and altitude.
+- GPRMC: valid status, position, speed in knots, course in degrees, UTC time
+  and UTC date.
+- GPGGA: position, simulated fix quality 1, satellite count, HDOP, altitude
+  and UTC time.
 
-RMC speed is converted from m/s to knots as required by NMEA. UTC time begins
-at the configurable date/time in include/Config.h and advances from startup;
-it is a simulated clock, not a real GPS clock.
+RMC speed is converted from m/s to knots as required by NMEA. Each sentence
+uses the current NTP-synchronised system time.

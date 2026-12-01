@@ -6,8 +6,9 @@
 constexpr int JOYSTICK_X_PIN = 0;
 constexpr int JOYSTICK_Y_PIN = 1;
 
-// UART1 output to the CombatLR GPS UART.
-// Connect SIM_TX_PIN -> CombatLR GPS RX, and connect grounds.
+// Dedicated hardware UART for simulated GPS output.
+// USB/diagnostic messages continue to use Serial; NMEA uses UART1 only.
+constexpr uint8_t NMEA_UART_NUM = 1;
 constexpr int SIM_TX_PIN = 4;
 constexpr int SIM_RX_PIN = 5; // Reserved; currently not used.
 constexpr uint32_t GPS_BAUD = 9600;

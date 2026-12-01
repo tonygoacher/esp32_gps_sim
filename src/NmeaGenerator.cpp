@@ -4,6 +4,9 @@
 #include "Config.h"
 #include "NmeaGenerator.h"
 
+// A dedicated ESP32-C3 hardware UART. USB/debug output remains on Serial.
+HardwareSerial GpsNmeaSerial(NMEA_UART_NUM);
+
 namespace
 {
 struct UtcDateTime
@@ -67,7 +70,7 @@ void sendSentence(const char* body)
 
     char sentence[160];
     snprintf(sentence, sizeof(sentence), "$%s*%02X\r\n", body, checksum);
-    Serial1.print(sentence);
+    GpsNmeaSerial.print(sentence);
 }
 
 void formatCoordinate(double value, bool latitude, char* output, size_t length)
@@ -89,7 +92,7 @@ void formatCoordinate(double value, bool latitude, char* output, size_t length)
 
 void NmeaGenerator::begin()
 {
-    Serial1.begin(GPS_BAUD, SERIAL_8N1, SIM_RX_PIN, SIM_TX_PIN);
+    GpsNmeaSerial.begin(GPS_BAUD, SERIAL_8N1, SIM_RX_PIN, SIM_TX_PIN);
 }
 
 void NmeaGenerator::send(const GpsPoint& position, float speedMps, float headingDeg)

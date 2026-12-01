@@ -22,7 +22,7 @@ bool hasConfiguredCredentials()
            strcmp(WIFI_PASSWORD, "YOUR_WIFI_PASSWORD") != 0;
 }
 
-bool waitForWifi()
+bool waitForWifi(WifiTimeSync& networkTime)
 {
     const uint32_t started = millis();
 
@@ -30,19 +30,23 @@ bool waitForWifi()
            millis() - started < WIFI_CONNECT_TIMEOUT_MS)
     {
         delay(250);
+        networkTime.updateStatusLed();
         Serial.print('.');
     }
 
+    networkTime.updateStatusLed();
     Serial.println();
     return WiFi.status() == WL_CONNECTED;
 }
 
-bool waitForNtpTime()
+bool waitForNtpTime(WifiTimeSync& networkTime)
 {
     const uint32_t started = millis();
 
     while (millis() - started < NTP_SYNC_TIMEOUT_MS)
     {
+        networkTime.updateStatusLed();
+
         time_t now = 0;
         time(&now);
 
@@ -53,13 +57,44 @@ bool waitForNtpTime()
         Serial.print('.');
     }
 
+    networkTime.updateStatusLed();
     Serial.println();
     return false;
 }
 }
 
+void WifiTimeSync::beginStatusLed()
+{
+    pinMode(WIFI_STATUS_LED_PIN, OUTPUT);
+
+    // The SuperMini LED is active-low, so HIGH keeps it off at startup.
+    const uint8_t offLevel = WIFI_STATUS_LED_ACTIVE_LOW ? HIGH : LOW;
+    digitalWrite(WIFI_STATUS_LED_PIN, offLevel);
+
+    statusLedInitialised = true;
+    lastWifiConnected = false;
+}
+
+void WifiTimeSync::updateStatusLed()
+{
+    if (!statusLedInitialised)
+        beginStatusLed();
+
+    const bool connected = WiFi.status() == WL_CONNECTED;
+    if (connected == lastWifiConnected)
+        return;
+
+    const uint8_t onLevel = WIFI_STATUS_LED_ACTIVE_LOW ? LOW : HIGH;
+    const uint8_t offLevel = WIFI_STATUS_LED_ACTIVE_LOW ? HIGH : LOW;
+    digitalWrite(WIFI_STATUS_LED_PIN, connected ? onLevel : offLevel);
+
+    lastWifiConnected = connected;
+}
+
 bool WifiTimeSync::connectAndSync()
 {
+    updateStatusLed();
+
     if (!hasConfiguredCredentials())
     {
         Serial.println("Wi-Fi credentials are not configured.");
@@ -77,14 +112,16 @@ bool WifiTimeSync::connectAndSync()
         Serial.printf("Connecting to Wi-Fi network '%s'", WIFI_SSID);
         WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
-        if (!waitForWifi())
+        if (!waitForWifi(*this))
         {
             Serial.println("Wi-Fi connection timed out.");
             WiFi.disconnect();
+            updateStatusLed();
             return false;
         }
     }
 
+    updateStatusLed();
     Serial.println("Wi-Fi connected.");
     Serial.print("IP address: ");
     Serial.println(WiFi.localIP());
@@ -94,7 +131,7 @@ bool WifiTimeSync::connectAndSync()
     configTime(0, 0, NTP_SERVER_1, NTP_SERVER_2, NTP_SERVER_3);
 
     Serial.printf("Synchronising UTC time with %s", NTP_SERVER_1);
-    if (!waitForNtpTime())
+    if (!waitForNtpTime(*this))
     {
         Serial.println("NTP synchronisation timed out.");
         return false;

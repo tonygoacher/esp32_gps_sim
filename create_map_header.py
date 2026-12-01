@@ -5,7 +5,7 @@ Usage:
     python create_map_header.py path/to/map.json include/maps/MapName.h
 
 The generated map symbol is derived from the output header name. For example,
-``include/maps/Oldham.h`` produces ``OldhamMap``.
+include/maps/Oldham.h produces OldhamMap.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ def require_object(value: Any, field: str) -> dict[str, Any]:
 
 
 def require_number(value: Any, field: str) -> float:
-    if isinstance(value, bool) or not istance(value, (int, float)):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{field} must be a number")
     result = float(value)
     if not math.isfinite(result):
@@ -68,9 +68,9 @@ def cpp_char(value: str) -> str:
 def make_identifier(header_path: Path) -> str:
     """Turn the header filename into a legal, stable C++ map identifier."""
     words = re.findall(r"[A-Za-z0-9]+", header_path.stem)
-    if not words: 
+    if not words:
         raise ValueError("header filename must contain letters or digits")
-    base = "".join(word[0].upper() + word[1] for word in words)
+    base = "".join(word[0].upper() + word[1:] for word in words)
     if base[0].isdigit():
         base = "Map" + base
     return base if base.endswith("Map") else base + "Map"
@@ -119,8 +119,8 @@ def generate_header(map_data: dict[str, Any], header_path: Path) -> str:
         field = f"Reference.Points[{index}]"
         point = require_object(point_data, field)
         name = point.get("Name")
-        if not isinstance(name, str) or len(name) != 1:
-            raise ValueError(f"{field}.Name must be a single character")
+        if not isinstance(name, str) or len(name) != 1 or not name.isascii():
+            raise ValueError(f"{field}.Name must be a single ASCII character")
         x = require_number(point.get("X"), f"{field}.X")
         y = require_number(point.get("Y"), f"{field}.Y")
         gps = require_point(point.get("Gps"), f"{field}.Gps")
@@ -133,7 +133,6 @@ def generate_header(map_data: dict[str, Any], header_path: Path) -> str:
     rotation_degrees = require_number(map_data.get("RotationDegrees", 0.0), "RotationDegrees")
     map_identifier = make_identifier(header_path)
     display_name = make_display_name(header_path)
-
     reference_points_text = ",\n".join(formatted_points)
 
     return f'''#pragma once

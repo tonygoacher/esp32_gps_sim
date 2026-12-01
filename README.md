@@ -115,14 +115,24 @@ The map image centre is used as the starting position.
 
 ## Joystick behaviour
 
-- Deflection direction determines compass heading: 0 degrees north,
-  90 degrees east, 180 degrees south, 270 degrees west.
-- Deflection magnitude determines speed.
-- The centre dead zone is JOYSTICK_DEAD_ZONE (default 12%).
-- Outside the dead zone, speed is linearly remapped from zero to
-  MAX_SPEED_MPS (default 10 m/s).
+The joystick axes operate independently, like a simple steering wheel and
+throttle:
+
+- Left/right (X axis) changes heading at up to MAX_TURN_RATE_DPS (default
+  90 degrees per second at full deflection). Releasing X holds the current
+  heading; it does not steer back to north.
+- Forward/back (Y axis) directly commands signed velocity. Centre is stopped,
+  forward ranges from 0 to +MAX_SPEED_MPS, and backward ranges from 0 to
+  -MAX_SPEED_MPS.
+- Each axis has its own centre dead zone (JOYSTICK_DEAD_ZONE, default 12%).
 - Change INVERT_X_AXIS / INVERT_Y_AXIS if the joystick is mounted in the
   opposite orientation.
+- MAX_TURN_RATE_DPS and MAX_SPEED_MPS are configurable in include/Config.h.
+
+When reversing, the position moves opposite to the vehicle heading. The NMEA
+RMC sentence reports positive speed over ground and the reciprocal course,
+rather than a negative speed.
+
 
 ## NMEA output
 

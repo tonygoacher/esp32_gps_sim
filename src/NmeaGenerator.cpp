@@ -110,8 +110,18 @@ void NmeaGenerator::send(const GpsPoint& position, float speedMps, float heading
     snprintf(dateField, sizeof(dateField), "%02d%02d%02d",
              utc.day, utc.month, utc.year % 100);
 
-    const float speedKnots = speedMps * 1.94384449f;
-    const float course = speedMps > 0.05f ? headingDeg : 0.0f;
+    // NMEA speed over ground is non-negative. For reverse travel, report
+    // the reciprocal course (vehicle heading + 180 degrees).
+    const float speedKnots = fabsf(speedMps) * 1.94384449f;
+    float course = 0.0f;
+    if (fabsf(speedMps) > 0.05f)
+    {
+        course = headingDeg;
+        if (speedMps < 0.0f)
+            course += 180.0f;
+        if (course >= 360.0f)
+            course -= 360.0f;
+    }
 
     char rmc[128];
     snprintf(rmc, sizeof(rmc), "GPRMC,%s,A,%s,%s,%.2f,%.2f,%s,,,A",

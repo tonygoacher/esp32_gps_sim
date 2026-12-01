@@ -2,12 +2,13 @@
 
 struct JoystickState
 {
-    float east;
-    float north;
-    float magnitude;
-    float speedMps;
-    float headingDeg; // Compass: 0 north, 90 east.
-    bool moving;
+    // -1 = full left, +1 = full right.
+    // Used as a turn-rate command; zero means maintain current heading.
+    float steering;
+
+    // -1 = full reverse, 0 = stationary, +1 = full forward.
+    // Used as a direct signed velocity command.
+    float throttle;
 };
 
 class Joystick

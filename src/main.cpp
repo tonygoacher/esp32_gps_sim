@@ -12,6 +12,9 @@ NmeaGenerator nmea;
 LocalPoint position;
 JoystickState controls{};
 
+float headingDeg = 0.0f;
+float velocityMps = 0.0f;
+
 uint32_t lastMovementUpdate = 0;
 uint32_t lastNmeaUpdate = 0;
 uint32_t lastDebugUpdate = 0;
@@ -26,6 +29,7 @@ void setup()
     Serial.println("CombatLR GPS Simulator");
     Serial.printf("Map: %s\n", ActiveMap.name);
     Serial.printf("Maximum speed: %.1f m/s\n", MAX_SPEED_MPS);
+    Serial.printf("Maximum turn rate: %.1f deg/s\n", MAX_TURN_RATE_DPS);
 
     if (!boundary.isValid())
     {
@@ -44,9 +48,11 @@ void setup()
     lastNmeaUpdate = millis();
     lastDebugUpdate = millis();
 
-    Serial.println("Joystick calibrated. Keep the stick centred during startup.");
-    Serial.println("NMEA: dedicated UART1 TX on GPIO4, 9600 baud.");
+    Serial.println("Joystick calibrated.");
+    Serial.printf("NMEA: UART1 TX on GPIO%d, %lu baud.\n",
+                  SIM_TX_PIN, static_cast<unsigned long>(GPS_BAUD));
     Serial.println("USB diagnostics: Serial at 115200 baud.");
+    Serial.println("X axis = steering; Y axis = signed speed.");
 }
 
 void loop()
@@ -60,10 +66,19 @@ void loop()
 
         controls = joystick.read();
 
-        if (controls.moving && dt > 0.0f)
+        // Horizontal stick position changes heading at a configurable turn
+        // rate. Releasing the stick holds the resulting heading.
+        headingDeg += controls.steering * MAX_TURN_RATE_DPS * dt;
+        while (headingDeg < 0.0f) headingDeg += 360.0f;
+        while (headingDeg >= 360.0f) headingDeg -= 360.0f;
+
+        // Vertical stick position directly commands forward/reverse velocity.
+        velocityMps = controls.throttle * MAX_SPEED_MPS;
+
+        if (fabsf(velocityMps) > 0.001f && dt > 0.0f)
         {
-            const double distance = controls.speedMps * dt;
-            const double headingRad = controls.headingDeg * DEG_TO_RAD_FACTOR;
+            const double distance = velocityMps * dt;
+            const double headingRad = headingDeg * DEG_TO_RAD_FACTOR;
             const LocalPoint proposed {
                 position.east + sin(headingRad) * distance,
                 position.north + cos(headingRad) * distance
@@ -75,17 +90,18 @@ void loop()
     if (now - lastNmeaUpdate >= NMEA_UPDATE_MS)
     {
         lastNmeaUpdate = now;
-        nmea.send(boundary.toGps(position),
-                  controls.speedMps, controls.headingDeg);
+        nmea.send(boundary.toGps(position), velocityMps, headingDeg);
     }
 
     if (now - lastDebugUpdate >= 500)
     {
         lastDebugUpdate = now;
         const GpsPoint gps = boundary.toGps(position);
-        Serial.printf("Heading: %6.1f deg  Speed: %5.2f m/s  "
+        Serial.printf("Heading: %6.1f deg  Speed: %6.2f m/s  "
+                      "Steer: %+5.2f  Throttle: %+5.2f  "
                       "Lat: %.7f  Lon: %.7f\n",
-                      controls.headingDeg, controls.speedMps,
+                      headingDeg, velocityMps,
+                      controls.steering, controls.throttle,
                       gps.latitude, gps.longitude);
     }
 }

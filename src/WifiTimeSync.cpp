@@ -67,9 +67,10 @@ bool WifiTimeSync::connectAndSync()
         return false;
     }
 
+    // Hostname must be set before starting the Wi-Fi interface.
+    WiFi.setHostname("CombatLR-GPS-Sim");
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
-    WiFi.setHostname("CombatLR-GPS-Sim");
 
     if (WiFi.status() != WL_CONNECTED)
     {

@@ -24,6 +24,10 @@ constexpr float ADC_MAX_VALUE = 4095.0f;
 constexpr bool INVERT_X_AXIS = true;
 constexpr bool INVERT_Y_AXIS = true;
 
+// Onboard ESP32-C3 SuperMini blue Wi-Fi status LED.
+constexpr int WIFI_STATUS_LED_PIN = 8;
+constexpr bool WIFI_STATUS_LED_ACTIVE_LOW = true;
+
 // Keep the joystick centred during startup calibration.
 constexpr uint8_t CALIBRATION_SAMPLES = 64;
 

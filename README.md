@@ -15,6 +15,8 @@ sentences over a dedicated hardware UART; USB serial is reserved for diagnostics
   CombatLR.
 - GPRMC and GPGGA sentences with NMEA checksums at 5 Hz.
 - Dedicated NMEA hardware UART (UART1); USB diagnostics remain on Serial.
+- Onboard blue LED indicates Wi-Fi connection: lit when connected, off when
+  disconnected.
 - Wi-Fi station connection and NTP synchronisation before NMEA transmission.
 - UTC timestamps sourced from the ESP32 system clock, including milliseconds.
 - Compile-time map selection using SELECTED_MAP.
@@ -29,6 +31,16 @@ Wi-Fi credentials are deliberately kept out of the repository.
 
 `include/Secrets.h` is listed in `.gitignore`, so your credentials should not
 be committed. Do not remove that ignore rule.
+
+### Wi-Fi status LED
+
+The blue onboard LED on the ESP32-C3 SuperMini is connected to GPIO8 and is
+active-low. It stays lit while the Wi-Fi station is connected and turns off
+when Wi-Fi is disconnected. The firmware updates it during connection and NTP
+startup, and continues monitoring the connection while the simulator runs.
+
+GPIO8 is also a boot-strapping pin. The firmware only configures it after
+startup, leaving its reset-time state undisturbed.
 
 At startup, the simulator:
 
@@ -59,6 +71,7 @@ The target hardware is the ESP32-C3 SuperMini. PlatformIO uses the
 | Joystick VCC | 3V3 |
 | Joystick GND | GND |
 | NMEA UART1 TX | GPIO21 |
+| Onboard Wi-Fi status LED | GPIO8 (on-board) |
 
 The NMEA UART is transmit-only; no RX wire is required. The firmware passes
 `-1` as the UART RX pin.

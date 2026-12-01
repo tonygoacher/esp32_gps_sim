@@ -15,7 +15,7 @@ JoystickState controls{};
 uint32_t lastMovementUpdate = 0;
 uint32_t lastNmeaUpdate = 0;
 uint32_t lastDebugUpdate = 0;
-constexpr double DEG_TO_RAD = 0.017453292519943295769;
+constexpr double DEG_TO_RAD_FACTOR = 0.017453292519943295769;
 
 void setup()
 {
@@ -63,7 +63,7 @@ void loop()
         if (controls.moving && dt > 0.0f)
         {
             const double distance = controls.speedMps * dt;
-            const double headingRad = controls.headingDeg * DEG_TO_RAD;
+            const double headingRad = controls.headingDeg * DEG_TO_RAD_FACTOR;
             const LocalPoint proposed {
                 position.east + sin(headingRad) * distance,
                 position.north + cos(headingRad) * distance

@@ -51,28 +51,53 @@ samples the centre position.
 
 The PlatformIO environment is esp32-c3-devkitm-1.
 
-## Selecting a map
+## Creating map headers
 
-Map definitions live in include/Maps.h. OldhamMap is populated from
-CombatLR/Firmware/data/map.json on the CombatLR main branch.
+The Python utility converts a CombatLR `map.json` file into a C++ header
+containing a `constexpr MapConfig`. It uses only the Python standard library.
 
-Add another constexpr MapConfig for each additional map, then change:
+Run it from the repository root:
 
-    #define SELECTED_MAP OldhamMap
+```bash
+python create_map_header.py path/to/map.json include/maps/MapName.h
+```
 
-For example:
+The second argument is the output header path. The output directory is created
+when needed, and `.h` is added when the supplied filename has no extension.
+The C++ map variable is derived from the output filename: for example,
+`Oldham.h` generates `OldhamMap`, while `Dovestone.h` generates
+`DovestoneMap`.
 
-    #define SELECTED_MAP AnotherMap
+The script reads the map version, image dimensions, metres-per-pixel, source
+crop, optional rotation (defaults to 0 degrees if omitted), playfield GPS
+coordinates and four calibration reference points. It validates required
+fields and reports malformed or incomplete map files without writing a
+partial header.
 
-The selected map is exposed as ActiveMap.
+After generating a map header, register it in `include/Maps.h` and select it:
+
+```cpp
+#include "maps/Dovestone.h"
+
+#define SELECTED_MAP DovestoneMap
+```
+
+The default Oldham map header was generated from
+`CombatLR/Firmware/data/map.json` on the CombatLR `main` branch. Generated
+headers should not be edited by hand; update the source JSON and rerun the
+script instead.
+
+## Selecting and using maps
+
+Map type definitions live in `include/MapConfig.h`. Generated map instances
+live in `include/maps/`. The selected map is exposed as `ActiveMap`.
 
 The boundary implementation uses the GPS playfield corners in this order:
 top-left, top-right, bottom-right, bottom-left. It converts them into a local
 east/north metre coordinate system around the playfield centre. Joystick
 movement is integrated in metres and clipped to the polygon boundary. Image
-dimensions, metres-per-pixel, source crop and reference points are retained
-for future map-specific transformations; they are not needed for this
-GPS-corner-based containment method.
+dimensions, metres-per-pixel, source crop, rotation and reference points are
+also retained in each map definition.
 
 ## Joystick behaviour
 

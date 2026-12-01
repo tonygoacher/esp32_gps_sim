@@ -24,8 +24,11 @@ void Joystick::begin()
 
 JoystickState Joystick::read() const
 {
-    float x = (analogRead(JOYSTICK_X_PIN) - _centreX) / ADC_MAX_VALUE;
-    float y = (analogRead(JOYSTICK_Y_PIN) - _centreY) / ADC_MAX_VALUE;
+    uint32_t X = analogRead(JOYSTICK_X_PIN);
+    uint32_t Y = analogRead(JOYSTICK_Y_PIN);
+   // Serial.printf("X: %d Y:%d\n",X,Y);
+    float x = (x - _centreX) / ADC_MAX_VALUE;
+    float y = (Y - _centreY) / ADC_MAX_VALUE;
 
     // Normalise each axis for an approximately +/-1 full-scale deflection.
     x *= 2.0f;

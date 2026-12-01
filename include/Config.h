@@ -8,9 +8,9 @@ constexpr int JOYSTICK_Y_PIN = 1;
 
 // Dedicated hardware UART for simulated GPS output.
 // USB/diagnostic messages continue to use Serial; NMEA uses UART1 only.
-constexpr int SIM_TX_PIN = 4;
+constexpr int SIM_TX_PIN =21     ;
 constexpr int SIM_RX_PIN = -1; // NMEA is transmit-only; leave UART RX disconnected.
-constexpr uint32_t GPS_BAUD = 9600;
+constexpr uint32_t GPS_BAUD = 38400;
 
 // Joystick behaviour.
 constexpr float MAX_SPEED_MPS = 10.0f;
@@ -23,7 +23,7 @@ constexpr bool INVERT_X_AXIS = false;
 constexpr bool INVERT_Y_AXIS = true;
 
 // Keep the joystick centred during startup calibration.
-constexpr uint8_t CALIBRATION_SAMPLES = 64;
+constexpr uint8_t CALIBRATION_SAMPLES = 64; 
 
 // Simulated UTC clock start; advances from millis().
 constexpr int NMEA_START_YEAR = 2026;

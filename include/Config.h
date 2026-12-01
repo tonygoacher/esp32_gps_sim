@@ -9,7 +9,7 @@ constexpr int JOYSTICK_Y_PIN = 1;
 // Dedicated hardware UART for simulated GPS output.
 // USB/diagnostic messages continue to use Serial; NMEA uses UART1 only.
 constexpr int SIM_TX_PIN = 4;
-constexpr int SIM_RX_PIN = 5; // Reserved; currently not used.
+constexpr int SIM_RX_PIN = -1; // NMEA is transmit-only; leave UART RX disconnected.
 constexpr uint32_t GPS_BAUD = 9600;
 
 // Joystick behaviour.

@@ -27,8 +27,16 @@ void setup()
     Serial.printf("Map: %s\n", ActiveMap.name);
     Serial.printf("Maximum speed: %.1f m/s\n", MAX_SPEED_MPS);
 
-    joystick.begin();
+    if (!boundary.isValid())
+    {
+        Serial.println("ERROR: map calibration transform is invalid.");
+        Serial.println("Check the selected MapConfig and its A-D reference points.");
+        while (true)
+            delay(1000);
+    }
+
     position = boundary.startPosition();
+    joystick.begin();
     nmea.begin();
 
     // Do not integrate startup/calibration time as joystick movement.
@@ -37,7 +45,8 @@ void setup()
     lastDebugUpdate = millis();
 
     Serial.println("Joystick calibrated. Keep the stick centred during startup.");
-    Serial.println("NMEA output is available on UART1 TX.");
+    Serial.println("NMEA: dedicated UART1 TX on GPIO4, 9600 baud.");
+    Serial.println("USB diagnostics: Serial at 115200 baud.");
 }
 
 void loop()

@@ -19,8 +19,9 @@ a dedicated hardware UART; USB serial is reserved for diagnostics.
 
 ## Hardware and wiring
 
-The default pin assignments are starting points for common ESP32-C3 DevKitM /
-SuperMini boards. Check the pinout of your exact board.
+The target hardware is the ESP32-C3 SuperMini. PlatformIO uses the supported
+`esp32-c3-devkitm-1` board definition for this module. The SuperMini exposes
+GPIO0 and GPIO1 as ADC inputs, and GPIO4 is used for NMEA UART TX.
 
 | Signal | ESP32-C3 GPIO |
 |---|---:|
@@ -29,15 +30,19 @@ SuperMini boards. Check the pinout of your exact board.
 | Joystick VCC | 3V3 |
 | Joystick GND | GND |
 | NMEA UART1 TX | GPIO4 |
-| NMEA UART1 RX (unused) | GPIO5 |
+
+The NMEA UART is transmit-only; no RX wire is required. The firmware passes
+`-1` as the UART RX pin.
 
 Connect simulator GPIO4 TX to the CombatLR GPS UART RX, and connect GND to GND.
 Do not connect two TX pins together. Both boards must use compatible 3.3V UART
 logic.
 
-NMEA output uses the ESP32 Arduino Serial1 hardware UART (UART1), with its TX/RX pins and baud rate configured in include/Config.h, at
-**9600 baud, 8 data bits, no parity, 1 stop bit (9600 8N1)**. USB serial
-diagnostics continue separately on Serial at 115200 baud.
+NMEA output uses the ESP32 Arduino Serial1 hardware UART (UART1), with its TX
+pin and baud rate configured in include/Config.h, at **9600 baud, 8 data bits,
+no parity, 1 stop bit (9600 8N1)**. It transmits on GPIO4. USB CDC-on-boot is
+enabled in platformio.ini so USB serial diagnostics continue separately on
+Serial at 115200 baud.
 
 The joystick must be centred while the simulator starts: startup calibration
 samples the centre position.
@@ -50,7 +55,10 @@ samples the centre position.
 4. Select PlatformIO: Upload.
 5. Open the USB serial monitor at 115200 baud for diagnostics.
 
-The PlatformIO environment is esp32-c3-devkitm-1.
+The PlatformIO environment is `esp32-c3-devkitm-1`, using the supported board
+definition for the ESP32-C3 SuperMini. `ARDUINO_USB_MODE` and
+`ARDUINO_USB_CDC_ON_BOOT` are enabled so the USB connector provides the
+`Serial` diagnostics interface.
 
 ## Creating map headers
 

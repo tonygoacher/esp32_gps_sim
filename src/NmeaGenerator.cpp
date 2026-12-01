@@ -4,8 +4,8 @@
 #include "Config.h"
 #include "NmeaGenerator.h"
 
-// A dedicated ESP32-C3 hardware UART. USB/debug output remains on Serial.
-HardwareSerial GpsNmeaSerial(NMEA_UART_NUM);
+// Serial1 is the ESP32-C3 UART1 hardware port. USB/debug output remains on Serial.
+HardwareSerial& GpsNmeaSerial = Serial1;
 
 namespace
 {

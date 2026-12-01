@@ -20,7 +20,7 @@ constexpr uint32_t JOYSTICK_SAMPLE_MS = 20;  // 50 Hz.
 constexpr uint32_t NMEA_UPDATE_MS = 200;     // 5 Hz.
 constexpr float ADC_MAX_VALUE = 4095.0f;
 
-constexpr bool INVERT_X_AXIS = false;
+constexpr bool INVERT_X_AXIS = true;
 constexpr bool INVERT_Y_AXIS = true;
 
 // Keep the joystick centred during startup calibration.
